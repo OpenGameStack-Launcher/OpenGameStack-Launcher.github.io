@@ -12,9 +12,14 @@ Consistent with the Open Game Stack principle of **"Sovereignty Over Subscriptio
 
 ## 2. Running the Validation Suite
 
-From the repository root (`C:\Projects\OpenGameStack-Launcher.github.io`) or inside an isolated worktree (`.worktrees/issue-<number>`), run:
+From the repository root (`<repo_root>`) or inside an isolated worktree (`.worktrees/issue-<number>`), run:
 
+```bash
+# Ubuntu 26.04 LTS (Bash)
+python3 tests/validate_site.py
+```
 ```powershell
+# Windows 11 (PowerShell)
 python tests/validate_site.py
 ```
 
@@ -28,9 +33,14 @@ The script exits with code `0` when all checks pass and `1` if any check fails.
 
 ### Running the Tool Metadata and Content Builder Check
 
-To validate canonical tool metadata in `content/tools.json` and verify schema integrity and parity against sibling `ogs-frozen-stacks/repository.json`:
+To validate canonical tool metadata in `content/tools.json` and verify schema integrity and parity against sibling `../ogs-frozen-stacks/repository.json` (resolved automatically relative to `<repo_root>`):
 
+```bash
+# Ubuntu 26.04 LTS (Bash)
+python3 scripts/build_content.py --check
+```
 ```powershell
+# Windows 11 (PowerShell)
 python scripts/build_content.py --check
 ```
 
@@ -43,7 +53,12 @@ python scripts/build_content.py --check
 
 To build or regenerate static deep-dive HTML profile pages for all Tier-1 Launcher tools:
 
+```bash
+# Ubuntu 26.04 LTS (Bash)
+python3 scripts/build_content.py --build
+```
 ```powershell
+# Windows 11 (PowerShell)
 python scripts/build_content.py --build
 ```
 

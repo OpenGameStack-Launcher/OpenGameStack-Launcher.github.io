@@ -1,40 +1,81 @@
 # Git Workflow Rules
 
-When working on `OpenGameStack-Launcher.github.io`, you MUST follow these Git workflow rules to prevent merge conflicts, file locks, and orphaned branches:
+When working on `OpenGameStack-Launcher.github.io`, follow these Git workflow rules to prevent merge conflicts, file locks, and orphaned branches across **Ubuntu 26.04 LTS (Bash)** and **Windows 11 (PowerShell)**:
 
 1. **Use Git Worktrees (Never Work Directly on `main`)**:
-   - Instead of checking out feature or fix branches directly in the main repository root (`C:\Projects\OpenGameStack-Launcher.github.io`), **ALWAYS** use isolated Git worktrees inside `.worktrees/`.
+   - Instead of checking out feature or fix branches directly in the main repository root (`<repo_root>`), **ALWAYS** use isolated Git worktrees inside `.worktrees/`.
    - First, fetch the latest remote changes:
+     ```bash
+     # Ubuntu 26.04 LTS (Bash)
+     git fetch origin
+     ```
      ```powershell
+     # Windows 11 (PowerShell)
      git fetch origin
      ```
    - Create your worktree based on `origin/main`:
-     - For resolving an issue:
-       ```powershell
+     - For resolving an issue (use `feature/issue-<number>-<short-description>` for enhancements or `docs/issue-<number>-<short-description>` for documentation issues):
+       ```bash
+       # Ubuntu 26.04 LTS (Bash)
        git worktree add .worktrees/issue-<number> -b fix/issue-<number>-<short-description> origin/main
        ```
-       *(Use `feature/issue-<number>-<short-description>` for enhancements or new pages/sections).*
-     - For reviewing a remote PR when `.worktrees/issue-<number>` does not already exist locally:
        ```powershell
+       # Windows 11 (PowerShell)
+       git worktree add .worktrees/issue-<number> -b fix/issue-<number>-<short-description> origin/main
+       ```
+     - For reviewing a remote PR when `.worktrees/issue-<number>` does not already exist locally:
+       ```bash
+       # Ubuntu 26.04 LTS (Bash)
        git worktree add .worktrees/review-pr-<pr_number> <remote-branch-name>
        ```
-   - Run all commands (validation scripts, local previews, commits) inside that worktree directory.
+       ```powershell
+       # Windows 11 (PowerShell)
+       git worktree add .worktrees/review-pr-<pr_number> <remote-branch-name>
+       ```
+   - Run all commands (validation scripts, local previews, commits) inside that worktree directory. When scanning files inside the repository or worktree, always exclude `.venv/`, `.git/`, and `.worktrees/`.
 
 2. **Clean Working Tree Check**:
    - After running `git commit` and BEFORE pushing or creating a Pull Request, you **MUST** run `git status` inside the worktree.
    - Ensure there are **no modified files** and **no untracked files** remaining.
-   - Delete any temporary scratch files (such as `issue_body.md`, `pr_body.md`, or temporary screenshots) before finishing.
-
-3. **Complete Worktree & Branch Cleanup**:
-   - Worktrees and temporary local branches must never be left lingering after a PR is merged or a task is finished.
-   - Return to the repository root (`Set-Location "C:\Projects\OpenGameStack-Launcher.github.io"`), remove both the issue worktree and any review worktree, prune git worktree metadata, and delete the local feature branch:
+   - Delete any temporary scratch files (such as `issue_body.md`, `pr_body.md`, or temporary screenshots) before finishing:
+     ```bash
+     # Ubuntu 26.04 LTS (Bash)
+     rm -f issue_body.md pr_body.md screenshot* agent_screenshot*
+     ```
      ```powershell
-     git worktree remove .worktrees/issue-<number> --force -ErrorAction SilentlyContinue
-     git worktree remove .worktrees/review-pr-<pr_number> --force -ErrorAction SilentlyContinue
-     if (Test-Path ".worktrees/issue-<number>") { Remove-Item -Path ".worktrees/issue-<number>" -Recurse -Force -ErrorAction SilentlyContinue }
-     if (Test-Path ".worktrees/review-pr-<pr_number>") { Remove-Item -Path ".worktrees/review-pr-<pr_number>" -Recurse -Force -ErrorAction SilentlyContinue }
+     # Windows 11 (PowerShell)
+     Remove-Item -Path issue_body.md, pr_body.md, screenshot*, agent_screenshot* -Force -ErrorAction SilentlyContinue
+     ```
+
+3. **Complete Worktree & Branch Cleanup (Dual-OS Lock Safe)**:
+   - Worktrees and temporary local branches must never be left lingering after a PR is merged or a task is finished.
+   - Stop any background local HTTP preview servers (`python3 -m http.server` / `python -m http.server`), return to `<repo_root>`, remove both the issue worktree and any review worktree, prune git worktree metadata, and delete the local feature branch.
+   - **CRITICAL:** Never pass PowerShell flags such as `-ErrorAction SilentlyContinue` to external `git` CLI commands (`git worktree remove`, `git branch -D`). Use `2>$null` for external commands in PowerShell, and use `-ErrorAction SilentlyContinue` only on native PowerShell cmdlets (`Remove-Item`, `Stop-Process`).
+   - **Ubuntu 26.04 LTS (Bash):**
+     ```bash
+     pkill -f "http.server" || true
+     cd "$(git rev-parse --show-toplevel)"
+     git worktree remove .worktrees/issue-<number> --force || true
+     git worktree remove .worktrees/review-pr-<pr_number> --force || true
+     rm -rf .worktrees/issue-<number> .worktrees/review-pr-<pr_number>
      git worktree prune
      git checkout main
      git pull origin main
-     git branch -D <branch-name> -ErrorAction SilentlyContinue
+     git branch -D <branch-name> || true
+     ```
+   - **Windows 11 (PowerShell):**
+     *(If read-only Git object or index locks prevent removal on Windows, also remove `.git/worktrees/issue-<number>` or `.git/worktrees/review-pr-<pr_number>` before pruning.)*
+     ```powershell
+     Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'http\.server' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+     Set-Location (git rev-parse --show-toplevel)
+     git worktree remove .worktrees/issue-<number> --force 2>$null
+     git worktree remove .worktrees/review-pr-<pr_number> --force 2>$null
+     if (Test-Path ".worktrees/issue-<number>") { Remove-Item -Path ".worktrees/issue-<number>" -Recurse -Force -ErrorAction SilentlyContinue }
+     if (Test-Path ".worktrees/review-pr-<pr_number>") { Remove-Item -Path ".worktrees/review-pr-<pr_number>" -Recurse -Force -ErrorAction SilentlyContinue }
+     if (Test-Path ".git/worktrees/issue-<number>") { Remove-Item -Path ".git/worktrees/issue-<number>" -Recurse -Force -ErrorAction SilentlyContinue }
+     if (Test-Path ".git/worktrees/review-pr-<pr_number>") { Remove-Item -Path ".git/worktrees/review-pr-<pr_number>" -Recurse -Force -ErrorAction SilentlyContinue }
+     git worktree prune
+     git checkout main
+     git pull origin main
+     git branch -D <branch-name> 2>$null
      ```

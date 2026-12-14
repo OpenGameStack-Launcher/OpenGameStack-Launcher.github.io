@@ -6,14 +6,18 @@ This guide covers manual browser verification and visual quality assurance for t
 
 ## 1. Starting a Local Preview Server
 
-While static pages can be opened directly from disk, serving the repository over a local HTTP server accurately mirrors GitHub Pages path resolution and CORS behavior:
+While static pages can be opened directly from disk, serving the repository (or an isolated worktree inside `.worktrees/`) over a local HTTP server from `<repo_root>` accurately mirrors GitHub Pages path resolution and CORS behavior:
 
+```bash
+# Ubuntu 26.04 LTS (Bash)
+python3 -m http.server 8000 --bind 127.0.0.1
+```
 ```powershell
-Set-Location "C:\Projects\OpenGameStack-Launcher.github.io"
+# Windows 11 (PowerShell)
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open `http://127.0.0.1:8000` in your browser. When finished, stop the server (`Ctrl+C` or terminate the background task).
+Open `http://127.0.0.1:8000` in your browser. When finished, stop the server (`Ctrl+C`, `pkill -f "http.server" || true` on Linux Bash, or `Stop-Process` / terminating the background task on Windows PowerShell).
 
 ---
 
@@ -105,8 +109,8 @@ Open `http://127.0.0.1:8000` in your browser. When finished, stop the server (`C
 - [ ] **Responsive Grid Layout:** On desktop viewports, cards render in a 2-column grid; on mobile viewports (`<= 768px`), cards stack vertically with full-width button rows.
 
 ### 7. Tool Metadata & Content Builder Verification (`content/tools.json` & `scripts/build_content.py`)
-- [ ] **CLI Schema & Upstream Parity Check:** Run `python scripts/build_content.py --check` in PowerShell. Confirm exit code `0` and success output: `[PASS] Tools metadata validation succeeded: 6 categories, 19 tools (7 frozen, 12 radar).`.
-- [ ] **Static Profile Page Generation Check:** Run `python scripts/build_content.py --build` in PowerShell. Confirm exit code `0` and verify that all 7 profile pages are generated idempotently with clean git status.
+- [ ] **CLI Schema & Upstream Parity Check:** Run `python3 scripts/build_content.py --check` (Ubuntu 26.04 LTS Bash) or `python scripts/build_content.py --check` (Windows 11 PowerShell). Confirm exit code `0` and success output: `[PASS] Tools metadata validation succeeded: 6 categories, 19 tools (7 frozen, 12 radar).`.
+- [ ] **Static Profile Page Generation Check:** Run `python3 scripts/build_content.py --build` (Ubuntu 26.04 LTS Bash) or `python scripts/build_content.py --build` (Windows 11 PowerShell). Confirm exit code `0` and verify that all 7 profile pages are generated idempotently with clean git status.
 - [ ] **Tier-1 Frozen Tools Schema Inspection:** Verify `content/tools.json` defines all 7 Tier-1 tools (`godot`, `gimp`, `krita`, `blender`, `audacity`, `git`, `vscodium`) with `tier: "frozen"`, non-empty version lists, positive `size_bytes`, 64-character hex `sha256` checksums, and secure `https://` archive and info URLs matching `ogs-frozen-stacks/repository.json`.
 - [ ] **Tier-2 Ecosystem Radar Tools Schema Inspection:** Verify `content/tools.json` defines all 12 Tier-2 tools (`pixelorama`, `libresprite`, `inkscape`, `ldtk`, `tiled`, `trenchbroom`, `material-maker`, `blockbench`, `armorpaint`, `lmms`, `ardour`, `sfxr`) with `tier: "radar"`, rich summaries, replacement targets, strengths, licenses, and verified `https://` website and source repository URLs.
 - [ ] **Curated Learning Resources Inspection:** Verify all tools include curated learning resource objects with non-empty `title`, `type` (`Documentation`, `Tutorial`, `Assets`, `Community`), and secure `https://` URLs.
