@@ -25,7 +25,12 @@ python tests/validate_site.py
 
 ### Expected Output
 ```text
-OGS Website Validation Summary: 2746 checks run | tests passed: 2746 | tests failed: 0
+# With sibling ../ogs-frozen-stacks/repository.json present:
+OGS Website Validation Summary: 3129 checks run | tests passed: 3129 | tests failed: 0
+All static website validation checks passed.
+
+# In standalone CI mode (without sibling repository.json):
+OGS Website Validation Summary: 2865 checks run | tests passed: 2865 | tests failed: 0
 All static website validation checks passed.
 ```
 
@@ -49,9 +54,9 @@ python scripts/build_content.py --check
 [PASS] Tools metadata validation succeeded: 6 categories, 19 tools (7 frozen, 12 radar).
 ```
 
-### Generating Tool Profile Pages
+### Generating Tool Profile Pages & Static Catalog Fallback
 
-To build or regenerate static deep-dive HTML profile pages for all Tier-1 Launcher tools:
+To build or regenerate static deep-dive HTML profile pages for all Tier-1 Launcher tools and synchronize the static `[data-catalog]` fallback cards in `tools/index.html`:
 
 ```bash
 # Ubuntu 26.04 LTS (Bash)
@@ -90,13 +95,15 @@ python scripts/build_content.py --build
    - Every `<img>` element has a non-empty `alt` attribute.
    - Every external link (`http://` or `https://`) with `target="_blank"` includes `rel="noopener noreferrer"`.
    - `javascript:` pseudo-links are prohibited.
-5. **Zero External Dependencies, Privacy & Safe DOM Rendering:**
+5. **Zero External Dependencies, Privacy, Typography & Safe DOM Rendering:**
    - Rejects external `<script src="...">` and external `<link rel="stylesheet">` tags.
    - Rejects references to third-party font/asset CDNs and analytics trackers (`fonts.googleapis.com`, `fonts.gstatic.com`, `google-analytics.com`, `googletagmanager.com`, `unpkg.com`, `jsdelivr.net`, `cdnjs.cloudflare.com`, etc.).
    - Rejects `.innerHTML` usage in inline scripts to enforce safe DOM construction (`document.createElement` + `.textContent`).
+   - Prohibits em-dashes (`U+2014`) and en-dashes (`U+2013`) across HTML and CSS source files.
 6. **Hub Landing Page Verifications (`index.html`):**
    - Asserts hub navigation and callout links to `launcher/`, `tools/`, `mission/`, `examples/`, and Substack (`https://opengamestack.substack.com/`).
-   - Asserts download links pointing to the current published release package (`OGS-Launcher-win64-0.2.0.zip` under `v0.2.0`).
+   - Asserts Dual-OS download links: at least 2 Windows links pointing to the current published release package (`OGS-Launcher-win64-0.2.0.zip` under `v0.2.0`) and at least 2 Ubuntu LTS release links pointing to `https://github.com/OpenGameStack-Launcher/ogs-launcher/releases`, alongside Dual-OS platform phrases (`Ubuntu LTS`, `.tar.gz`, `.zip`, `Windows`).
+   - Guards against dead placeholder archive URLs (`OGS-Launcher-linux-x86_64-0.2.0.tar.gz`).
    - Asserts canonical manifest and config naming (`ogs_stack.json` and `ogs_config.json`).
    - Asserts Godot engine target reference (`Godot 4.7.2`).
    - Prohibits obsolete `v0.1.5` release links and legacy un-prefixed `stack.json` naming.
@@ -105,7 +112,8 @@ python scripts/build_content.py --build
    - Confirms all 19 static fallback tool cards inside `[data-catalog]` (7 Tier-1 Frozen in Launcher tools and 12 Tier-2 Ecosystem Radar tools across 6 categories).
    - Verifies that all 7 Tier-1 tool cards link directly to their dedicated profile pages (`./<id>/`) via both tool title links (`.tool-title-link`) and action buttons (`.tool-profile-link`).
    - Verifies that Tier-2 radar tools have no subpage profile links.
-   - Verifies static tool catalog IDs and Tier-1 version sets against sibling `ogs-frozen-stacks/repository.json` (or baseline fallback).
+   - Verifies Dual-OS version grouping inside static fallback cards: each Tier-1 card renders a single `<li class="version-item">` row per version with zero duplicate `.version-tag` badges, one `Official release page` link, and ordered per-OS archive links (`Windows archive` for `win64` followed by `Linux archive` for `linux-x86_64`), matching `content/tools.json` and sibling `ogs-frozen-stacks/repository.json` (including normalized `git` `2.56.0`).
+   - Verifies inline dynamic hydration JS tokens (`win64`, `linux-x86_64`, `Windows archive`, `Linux archive`, `Official release page`).
    - Verifies that all 19 catalog tools have self-hosted image assets in `assets/images/` verified in `REQUIRED_FILES` with exact case matching.
    - Verifies zero generic `.tool-mark` monogram elements across both static fallback cards and inline `toolDetails`, requiring official tool images for every entry.
    - Verifies accessible filter controls in `.catalog-filters`, including `role="group"` ARIA attributes, semantic filter buttons (`.filter-btn`), and `aria-pressed` states for tier and category selection.
@@ -115,8 +123,8 @@ python scripts/build_content.py --build
    - Verifies page title format (`<Tool Name> - Open Game Stack Profile | Open Game Stack`).
    - Verifies breadcrumb back-link navigation (`<a href="../" class="back-link">&larr; Back to Tool Catalog</a>`).
    - Verifies required section anchors: `#role`, `#launcher-integration`, `#vital-signs`, `#resources`.
-   - Verifies frozen release specification table listing exact version, download size, 64-character SHA-256 checksum, and executable path matching `content/tools.json` and sibling `repository.json`.
-   - Verifies `ogs_stack.json` manifest code block with JSON syntax.
+   - Verifies frozen release specification table with a `Platform` column (`Windows (win64)` / `Linux (linux-x86_64)`) listing exact `(version, platform)` rows, download size, 64-character SHA-256 checksum, executable path, and format-aware archive download links matching `content/tools.json` and sibling `repository.json`.
+   - Verifies `ogs_stack.json` manifest code block with JSON syntax (and normalized `git` version `2.56.0` instead of `2.56.0.4`).
    - Verifies vital signs table containing license, platform badges, category badge, and links.
    - Verifies curated learning resource links with `target="_blank"` and `rel="noopener noreferrer"`.
    - Asserts that Tier-2 radar tools do not have profile subpages.
@@ -128,7 +136,8 @@ python scripts/build_content.py --build
    - Verifies that `index.html` includes the secondary CTA button with text `The Mission` pointing to `mission/`.
 10. **Dedicated Launcher Page Verifications (`launcher/index.html`):**
     - Verifies that `launcher/index.html` title text equals `Launcher | Open Game Stack`.
-    - Asserts at least 2 download links pointing to the current published release package (`OGS-Launcher-win64-0.2.0.zip` under `v0.2.0`).
+    - Asserts Dual-OS download links: at least 2 Windows links pointing to the current published release package (`OGS-Launcher-win64-0.2.0.zip` under `v0.2.0`) and at least 2 Ubuntu LTS release links pointing to `https://github.com/OpenGameStack-Launcher/ogs-launcher/releases`, alongside Dual-OS platform phrases (`Ubuntu LTS`, `.tar.gz`, `linux-x86_64`, `Windows 10/11`).
+    - Guards against dead placeholder archive URLs (`OGS-Launcher-linux-x86_64-0.2.0.tar.gz`).
     - Asserts desktop application runtime reference (`Godot 4.7.2`).
     - Asserts canonical manifest references (`ogs_stack.json` and `ogs_config.json`).
 11. **Reference Examples Showcase Verifications (`examples/index.html`):**
@@ -147,17 +156,17 @@ python scripts/build_content.py --build
     - Verifies required surface tokens (`--bg-dark`, `--bg-surface`, `--card-bg`, `--card-border`).
     - Verifies required semantic category accent properties (`--cat-engine`, `--cat-2d`, `--cat-3d`, `--cat-audio`, `--cat-level`, `--cat-code`).
     - Verifies required category accent alias variables (`--accent-engine`, `--accent-2d`, `--accent-3d`, `--accent-audio`, `--accent-level`, `--accent-code`).
-    - Verifies required editorial typography, catalog filter, table, and callout classes (`.prose`, `.article-body`, `.catalog-filters`, `.filter-btn`, `.badge-tier-frozen`, `.badge-tier-radar`, `.spec-table`, `.version-table`, `.code-block`, `.code-header`, `.callout`).
+    - Verifies required editorial typography, catalog filter, table, and callout classes (`.prose`, `.article-body`, `.catalog-filters`, `.filter-btn`, `.badge-tier-frozen`, `.badge-tier-radar`, `.spec-table`, `.version-table`, `.code-block`, `.code-header`, `.callout`, `.version-item`, `.archive-link`, `.platform-cell`).
     - Verifies project card and button utility classes (`.btn-sm`, `.project-card`, `.card-badges`, `.card-actions`).
     - Verifies tool profile header, breadcrumb, and resource list styling classes (`.breadcrumb`, `.back-link`, `.tool-profile-header`, `.tool-profile-visual`, `.tool-profile-info`, `.tool-profile-title`, `.tool-profile-tagline`, `.tool-profile-links`, `.tool-title-link`, `.tool-profile-link`, `.resource-list`).
 14. **Canonical Tool Metadata Schema Integrity & Zero-Dependency Builder Parity (`content/tools.json` & `scripts/build_content.py`):**
     - Verifies JSON structure and schema validity of `content/tools.json`.
     - Confirms existence and completeness of 6 canonical tool categories (`Engine`, `2D`, `3D`, `Audio`, `Level Design`, `Code`).
-    - Validates 7 Tier-1 Launcher frozen tools with exact version, archive, sha256 checksum, size, and executable path parity against upstream `ogs-frozen-stacks/repository.json`.
-    - Validates 12 Tier-2 Ecosystem Radar tools (`pixelorama`, `libresprite`, `inkscape`, `ldtk`, `tiled`, `trenchbroom`, `material-maker`, `blockbench`, `armorpaint`, `lmms`, `ardour`, `sfxr`).
+    - Validates 7 Tier-1 Launcher frozen tools across all 18 Dual-OS entries (`11` `win64` + `7` `linux-x86_64`) with exact `(version, platform)` parity (category, archive URL, sha256 checksum, byte size, and executable path) against upstream `ogs-frozen-stacks/repository.json`.
+    - Validates 12 Tier-2 Ecosystem Radar tools (`pixelorama`, `libresprite`, `inkscape`, `ldtk`, `tiled`, `trenchbroom`, `material-maker`, `blockbench`, `armorpaint`, `lmms`, `ardour`, `sfxr`) with `tier: "radar"`, rich summaries, replacement targets, strengths, licenses, and verified `https://` website and source repository URLs.
     - Confirms all required metadata fields (`id`, `name`, `tier`, `category`, `tagline`, `summary`, `replaces`, `strengths`, `license`, `website_url`, `repo_url`, `platforms`, `resources`) are non-empty across all 19 tools.
     - Validates secure `https://` schemes across all website, repository, archive, info, and learning resource URLs.
-    - Integrates schema integrity verification via `scripts/build_content.py validate_tools_metadata()`.
+    - Integrates schema integrity verification via `scripts/build_content.py validate_tools_metadata()` and verifies exact HTML output parity between `scripts/build_content.py` (`render_catalog_static_html()` / `render_tool_profile_page()`) and the committed `tools/index.html` `[data-catalog]` fallback section and 7 `tools/<id>/index.html` profile pages.
 
 ---
 
