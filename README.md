@@ -13,7 +13,7 @@ This repository hosts the source code for the Open Game Stack web presence, serv
 
 ## 🛠️ Two-Tier Open-Source Tool Directory
 The website features a filterable two-tier directory at `/tools/`:
-* **Tier 1: Frozen in Launcher (7 core tools):** Packaged, frozen, and distributed reproducibly through the OGS Launcher (Godot, Blender, GIMP, Krita, Audacity, Git, VSCodium). Each Tier-1 tool includes a dedicated deep-dive profile page at `/tools/<id>/` detailing its pipeline role, replacement targets, frozen binary releases, `ogs_stack.json` configuration, licensing vital signs, and learning resources.
+* **Tier 1: Frozen in Launcher (7 core tools):** Packaged, frozen, and distributed reproducibly for Windows 11 (`win64`) and Ubuntu LTS (`linux-x86_64`) through the OGS Launcher (Godot, Blender, GIMP, Krita, Audacity, Git, VSCodium). Each Tier-1 tool includes a dedicated deep-dive profile page at `/tools/<id>/` detailing its pipeline role, replacement targets, Dual-OS frozen binary releases, `ogs_stack.json` configuration, licensing vital signs, and learning resources.
 * **Tier 2: Ecosystem Radar (12 curated tools):** Battle-tested open-source tools serving as future freeze candidates and recommended production companions across 2D, 3D, Audio, and Level Design (Pixelorama, LibreSprite, Inkscape, LDtk, Tiled, TrenchBroom, Material Maker, Blockbench, ArmorPaint, LMMS, Ardour, sfxr).
 
 ## 🎨 Design System & Styling Tokens
@@ -27,11 +27,11 @@ The site styling (`assets/css/site.css`) implements a Modern Game Studio and Edi
 * `index.html`: The Open Game Stack Hub homepage (`/`).
 * `launcher/index.html`: The dedicated OGS desktop launcher application page (`/launcher/`).
 * `mission/index.html`: The core philosophy, creator sovereignty, and "Declaration of Digital Sovereignty" (`/mission/`).
-* `tools/index.html`: The filterable two-tier open-source game development directory (7 Tier-1 Launcher frozen tools and 12 Tier-2 Ecosystem Radar tools) with category filters, tool metadata, versions, release links, and direct profile links (`/tools/`).
-* `tools/<id>/index.html`: Dedicated deep-dive profile pages for all 7 Tier-1 Launcher tools (`godot`, `blender`, `krita`, `gimp`, `audacity`, `git`, `vscodium`) detailing specifications, manifest syntax, vital signs, and resources.
+* `tools/index.html`: The filterable two-tier open-source game development directory (7 Tier-1 Launcher frozen tools and 12 Tier-2 Ecosystem Radar tools) with category filters, grouped Dual-OS (`win64` and `linux-x86_64`) archive links, versions, release links, and direct profile links (`/tools/`).
+* `tools/<id>/index.html`: Dedicated deep-dive profile pages for all 7 Tier-1 Launcher tools (`godot`, `blender`, `krita`, `gimp`, `audacity`, `git`, `vscodium`) detailing Dual-OS release specifications, manifest syntax, vital signs, and resources.
 * `examples/index.html`: Living reference implementations and structured project showcase (Sudoku, Letter Logic) built with Open Game Stack (`/examples/`).
-* `content/tools.json`: Canonical structured metadata catalog for Tier-1 (Launcher frozen) and Tier-2 (Ecosystem Radar) tools.
-* `scripts/build_content.py`: Zero-dependency Python 3 content builder, metadata validator, and static HTML generator for tool profile pages.
+* `content/tools.json`: Canonical structured metadata catalog for Tier-1 (18 Dual-OS frozen entries across 7 tools) and Tier-2 (12 Ecosystem Radar) tools.
+* `scripts/build_content.py`: Zero-dependency Python 3 content builder, Dual-OS metadata validator, and static HTML generator for tool profile pages and the `tools/index.html` static `[data-catalog]` fallback.
 * `assets/css/site.css`: Modern game studio dark UI, shared chrome, semantic category tokens, editorial typography, profile components, and responsive styles.
 * `tests/validate_site.py`: Zero-dependency static site validation suite with case-exact disk verification and depth-aware navigation checks.
 * `docs/`: Canonical workflow guides, testing procedures, and standards.
@@ -81,7 +81,7 @@ python3 scripts/build_content.py --check
 python scripts/build_content.py --check
 ```
 
-Generate or rebuild static deep-dive HTML profile pages for Tier-1 tools:
+Generate or rebuild static deep-dive HTML profile pages for Tier-1 tools and regenerate the `tools/index.html` static `[data-catalog]` fallback:
 
 ```bash
 # Ubuntu 26.04 LTS (Bash)
