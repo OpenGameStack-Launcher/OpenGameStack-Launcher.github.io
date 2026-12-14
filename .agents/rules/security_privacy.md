@@ -20,4 +20,5 @@
 
 5. **NEVER COMMIT SECRETS OR LOCAL ENVIRONMENT ARTIFACTS**:
    - Never commit API tokens, credentials, `.venv/` files, `.worktrees/`, or personal filesystem paths to the repository.
+   - Always exclude `.venv/`, `.git/`, and `.worktrees/` directories when scanning or inspecting repository files.
    - Preserve `CNAME` (`opengamestack.org`) at the repository root so GitHub Pages custom domain routing is never disrupted.

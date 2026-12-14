@@ -48,7 +48,12 @@ Because we do not use complex build tools (React, Vue, etc.), running this site 
    ```
 2. **Open the file:**
    Simply double-click `index.html` or drag it into your browser. Alternatively, serve via Python:
+   ```bash
+   # Ubuntu 26.04 LTS (Bash)
+   python3 -m http.server 8000 --bind 127.0.0.1
+   ```
    ```powershell
+   # Windows 11 (PowerShell)
    python -m http.server 8000 --bind 127.0.0.1
    ```
 
@@ -56,19 +61,34 @@ Because we do not use complex build tools (React, Vue, etc.), running this site 
 
 Run the automated static site validation suite (zero dependencies, Python standard library only, with case-exact path verification on disk):
 
+```bash
+# Ubuntu 26.04 LTS (Bash)
+python3 tests/validate_site.py
+```
 ```powershell
+# Windows 11 (PowerShell)
 python tests/validate_site.py
 ```
 
-Validate canonical tool metadata schema integrity and parity against upstream frozen stacks:
+Validate canonical tool metadata schema integrity and parity against sibling `../ogs-frozen-stacks/repository.json`:
 
+```bash
+# Ubuntu 26.04 LTS (Bash)
+python3 scripts/build_content.py --check
+```
 ```powershell
+# Windows 11 (PowerShell)
 python scripts/build_content.py --check
 ```
 
 Generate or rebuild static deep-dive HTML profile pages for Tier-1 tools:
 
+```bash
+# Ubuntu 26.04 LTS (Bash)
+python3 scripts/build_content.py --build
+```
 ```powershell
+# Windows 11 (PowerShell)
 python scripts/build_content.py --build
 ```
 
