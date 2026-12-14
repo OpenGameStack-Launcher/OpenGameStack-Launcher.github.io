@@ -83,6 +83,65 @@ REQUIRED_CATEGORY_FIELDS = [
 TOOL_ID_PATTERN = re.compile(r"^[a-z0-9-]+$")
 SHA256_PATTERN = re.compile(r"^[a-f0-9]{64}$")
 
+SUPPORTED_PLATFORMS = ("win64", "linux-x86_64")
+PLATFORM_SORT_ORDER = {"win64": 0, "linux-x86_64": 1}
+PLATFORM_ARCHIVE_LABELS = {
+    "win64": "Windows archive",
+    "linux-x86_64": "Linux archive",
+}
+PLATFORM_DISPLAY_LABELS = {
+    "win64": "Windows (win64)",
+    "linux-x86_64": "Linux (linux-x86_64)",
+}
+
+
+def get_effective_platform(entry: dict[str, Any]) -> str:
+    """Returns canonical platform string for a version entry (defaults to 'win64')."""
+    platform = entry.get("platform")
+    if platform is None:
+        return "win64"
+    return str(platform)
+
+
+def version_sort_key(version: str) -> tuple[tuple[int, Any], ...]:
+    """Produces a natural-sort key tuple for semantic/numeric version strings."""
+    parts = re.split(r"(\d+)", str(version))
+    return tuple((0, int(p)) if p.isdigit() else (1, p) for p in parts if p)
+
+
+def group_versions_by_number(versions: list[dict[str, Any]]) -> list[tuple[str, list[dict[str, Any]]]]:
+    """Groups version entries by version string, sorted descending with win64 before linux-x86_64."""
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for ver in versions:
+        if not isinstance(ver, dict):
+            continue
+        ver_str = str(ver.get("version", ""))
+        if ver_str:
+            grouped.setdefault(ver_str, []).append(ver)
+
+    ordered_groups: list[tuple[str, list[dict[str, Any]]]] = []
+    for ver_str in sorted(grouped.keys(), key=version_sort_key, reverse=True):
+        entries = sorted(
+            grouped[ver_str],
+            key=lambda item: PLATFORM_SORT_ORDER.get(get_effective_platform(item), 99),
+        )
+        ordered_groups.append((ver_str, entries))
+    return ordered_groups
+
+
+def format_archive_download_label(archive_url: str) -> str:
+    """Returns a concise archive download label matching the packaged file format."""
+    lower = archive_url.lower()
+    if lower.endswith(".tar.gz") or lower.endswith(".tgz"):
+        return "Download TAR.GZ"
+    if lower.endswith(".tar.xz"):
+        return "Download TAR.XZ"
+    if lower.endswith(".appimage"):
+        return "Download AppImage"
+    if lower.endswith(".zip"):
+        return "Download ZIP"
+    return "Download Archive"
+
 
 def write_file_utf8(path: Path | str, content: str) -> None:
     """Writes text content to path using UTF-8 encoding without BOM and LF line endings."""
@@ -268,6 +327,7 @@ def validate_tools_metadata(
         elif tier == "frozen":
             if len(versions) == 0:
                 errors.append(f"tools.json: {t_label} is frozen but has no versions listed")
+            seen_version_platforms: set[tuple[str, str]] = set()
             for v_idx, ver in enumerate(versions):
                 if not isinstance(ver, dict):
                     errors.append(f"tools.json: {t_label} version at index {v_idx} must be an object")
@@ -286,11 +346,31 @@ def validate_tools_metadata(
                         errors.append(f"tools.json: {t_label} version {v_idx} missing '{ver_field}'")
                     elif isinstance(v_val, str) and not v_val.strip():
                         errors.append(f"tools.json: {t_label} version {v_idx} empty '{ver_field}'")
+
+                if "platform" in ver and ver.get("platform") is not None:
+                    raw_plat = ver.get("platform")
+                    if not isinstance(raw_plat, str) or raw_plat not in SUPPORTED_PLATFORMS:
+                        errors.append(
+                            f"tools.json: {t_label} version {v_idx} platform must be one of {list(SUPPORTED_PLATFORMS)}, found {raw_plat!r}"
+                        )
+                    eff_plat = raw_plat if isinstance(raw_plat, str) else "win64"
+                else:
+                    eff_plat = "win64"
+
+                v_num_str = str(ver.get("version", ""))
+                if v_num_str:
+                    vp_key = (v_num_str, eff_plat)
+                    if vp_key in seen_version_platforms:
+                        errors.append(
+                            f"tools.json: {t_label} duplicate entry for version '{v_num_str}' and platform '{eff_plat}'"
+                        )
+                    seen_version_platforms.add(vp_key)
+
                 v_sha = ver.get("sha256", "")
                 if isinstance(v_sha, str) and not SHA256_PATTERN.match(v_sha):
                     errors.append(f"tools.json: {t_label} version {v_idx} invalid sha256 checksum format")
                 v_size = ver.get("size_bytes")
-                if not isinstance(v_size, int) or v_size <= 0:
+                if not isinstance(v_size, int) or isinstance(v_size, bool) or v_size <= 0:
                     errors.append(f"tools.json: {t_label} version {v_idx} size_bytes must be a positive integer")
                 for u_field in ("info_url", "archive_url"):
                     u_val = ver.get(u_field)
@@ -330,17 +410,27 @@ def validate_tools_metadata(
 
                 local_tool = tools_by_id[upstream_id]
                 local_versions = local_tool.get("versions", [])
-                local_ver_map = {v.get("version"): v for v in local_versions if isinstance(v, dict)}
+                local_ver_map = {
+                    (v.get("version"), get_effective_platform(v)): v
+                    for v in local_versions
+                    if isinstance(v, dict)
+                }
 
                 for u_ver in upstream_versions:
                     ver_string = u_ver.get("version")
-                    if ver_string not in local_ver_map:
+                    u_plat = get_effective_platform(u_ver)
+                    if u_plat not in SUPPORTED_PLATFORMS:
                         errors.append(
-                            f"tools.json: Tool '{upstream_id}' missing upstream version '{ver_string}'"
+                            f"tools.json: Upstream tool '{upstream_id}' version '{ver_string}' has unsupported platform {u_plat!r}"
+                        )
+                        continue
+                    if (ver_string, u_plat) not in local_ver_map:
+                        errors.append(
+                            f"tools.json: Tool '{upstream_id}' missing upstream version '{ver_string}' for platform '{u_plat}'"
                         )
                         continue
 
-                    l_ver = local_ver_map[ver_string]
+                    l_ver = local_ver_map[(ver_string, u_plat)]
                     for check_key in (
                         "category",
                         "info_url",
@@ -351,13 +441,13 @@ def validate_tools_metadata(
                     ):
                         if l_ver.get(check_key) != u_ver.get(check_key):
                             errors.append(
-                                f"tools.json: Tool '{upstream_id}' version '{ver_string}' {check_key} mismatch. "
+                                f"tools.json: Tool '{upstream_id}' version '{ver_string}' ({u_plat}) {check_key} mismatch. "
                                 f"Expected {u_ver.get(check_key)!r}, got {l_ver.get(check_key)!r}"
                             )
 
                 if len(local_versions) != len(upstream_versions):
                     errors.append(
-                        f"tools.json: Tool '{upstream_id}' version count mismatch. "
+                        f"tools.json: Tool '{upstream_id}' version entry count mismatch. "
                         f"Upstream has {len(upstream_versions)}, local tools.json has {len(local_versions)}"
                     )
 
@@ -440,15 +530,27 @@ def render_tool_card_static(tool: dict[str, Any], base_url: str = "..") -> str:
 
     version_items: list[str] = []
     if tier == "frozen" and versions:
-        for ver in versions:
-            v_num = escape_html(ver.get("version", ""))
-            v_info = escape_html(ver.get("info_url", ""))
-            v_arch = escape_html(ver.get("archive_url", ""))
+        for v_num_raw, group_entries in group_versions_by_number(versions):
+            v_num = escape_html(v_num_raw)
+            v_info = escape_html(group_entries[0].get("info_url", ""))
+            archive_links: list[str] = []
+            seen_plats: set[str] = set()
+            for ver in group_entries:
+                eff_plat = get_effective_platform(ver)
+                if eff_plat in seen_plats:
+                    continue
+                seen_plats.add(eff_plat)
+                v_arch = escape_html(ver.get("archive_url", ""))
+                arch_label = escape_html(PLATFORM_ARCHIVE_LABELS.get(eff_plat, "Frozen archive"))
+                archive_links.append(
+                    f'                            <a class="archive-link" href="{v_arch}" target="_blank" rel="noopener noreferrer" data-platform="{escape_html(eff_plat)}">{arch_label}</a>'
+                )
+            archives_markup = "\n".join(archive_links)
             version_items.append(
                 f'                        <li class="version-item">\n'
                 f'                            <span class="version-tag">{v_num}</span>\n'
                 f'                            <a class="release-link" href="{v_info}" target="_blank" rel="noopener noreferrer">Official release page</a>\n'
-                f'                            <a class="archive-link" href="{v_arch}" target="_blank" rel="noopener noreferrer">Frozen archive</a>\n'
+                f'{archives_markup}\n'
                 f'                        </li>'
             )
         version_label = "Version"
@@ -591,24 +693,30 @@ def render_tool_profile_page(
 
     # Versions table and ogs_stack.json snippet
     versions = tool.get("versions", [])
+    grouped_versions = group_versions_by_number(versions)
+    ordered_versions = [entry for _, entries in grouped_versions for entry in entries]
     version_rows: list[str] = []
-    latest_version = versions[0].get("version", "1.0.0") if versions else "1.0.0"
+    latest_version = ordered_versions[0].get("version", "1.0.0") if ordered_versions else "1.0.0"
 
-    for ver in versions:
+    for ver in ordered_versions:
         v_str = escape_html(ver.get("version", ""))
+        v_plat = get_effective_platform(ver)
+        v_plat_label = escape_html(PLATFORM_DISPLAY_LABELS.get(v_plat, v_plat))
         v_size = f"{ver.get('size_bytes', 0) / (1024 * 1024):.1f} MB"
         v_sha = escape_html(ver.get("sha256", ""))
         v_exe = escape_html(ver.get("executable_path", ""))
         v_info = escape_html(ver.get("info_url", ""))
         v_arch = escape_html(ver.get("archive_url", ""))
+        v_dl_label = escape_html(format_archive_download_label(ver.get("archive_url", "")))
         version_rows.append(
             f'                        <tr>\n'
             f'                            <td><code>{v_str}</code></td>\n'
+            f'                            <td class="platform-cell">{v_plat_label}</td>\n'
             f'                            <td>{v_size}</td>\n'
             f'                            <td><code>{v_sha}</code></td>\n'
             f'                            <td><code>{v_exe}</code></td>\n'
             f'                            <td><a href="{v_info}" target="_blank" rel="noopener noreferrer">Release Notes</a></td>\n'
-            f'                            <td><a href="{v_arch}" target="_blank" rel="noopener noreferrer">Download ZIP</a></td>\n'
+            f'                            <td><a href="{v_arch}" target="_blank" rel="noopener noreferrer">{v_dl_label}</a></td>\n'
             f'                        </tr>'
         )
     version_rows_str = "\n".join(version_rows)
@@ -719,6 +827,7 @@ def render_tool_profile_page(
                         <thead>
                             <tr>
                                 <th>Version</th>
+                                <th>Platform</th>
                                 <th>Size</th>
                                 <th>SHA-256 Checksum</th>
                                 <th>Executable</th>
@@ -814,6 +923,26 @@ def build_all_profile_pages(
     return generated_files
 
 
+def update_tools_catalog_html(
+    tools_data: dict[str, Any],
+    tools_index_path: Path | None = None,
+) -> Path:
+    """Updates the static [data-catalog] fallback section inside tools/index.html."""
+    target_path = tools_index_path or (REPO_ROOT / "tools" / "index.html")
+    content = target_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    pattern = re.compile(
+        r'(<section class="catalog"[^>]*data-catalog>\n)(.*?)(\n        </section>)',
+        re.DOTALL,
+    )
+    match = pattern.search(content)
+    if not match:
+        raise ValueError(f"Could not locate [data-catalog] section in {target_path}")
+    rendered_catalog = render_catalog_static_html(tools_data, base_url="..")
+    updated = content[: match.start(2)] + rendered_catalog + content[match.end(2) :]
+    write_file_utf8(target_path, updated)
+    return target_path
+
+
 def main(argv: list[str] | None = None) -> int:
     """CLI entrypoint for content builder and metadata validator."""
     parser = argparse.ArgumentParser(
@@ -871,9 +1000,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.check and not args.build:
         return 0
 
-    # Build profile pages
+    # Build profile pages and static catalog fallback
     generated = build_all_profile_pages(data)
-    print(f"[PASS] Successfully generated {len(generated)} tool profile pages:")
+    catalog_path = update_tools_catalog_html(data)
+    print(f"[PASS] Successfully generated {len(generated)} tool profile pages and updated {catalog_path.relative_to(REPO_ROOT).as_posix()}:")
     for path in generated:
         rel = path.relative_to(REPO_ROOT).as_posix()
         print(f"  - {rel}")

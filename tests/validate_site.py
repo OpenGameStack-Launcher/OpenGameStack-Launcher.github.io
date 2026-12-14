@@ -8,12 +8,12 @@ Checks:
 3. Internal relative link and asset path resolution across HTML and CSS files.
 4. Accessibility (image alt attributes) and external link security (rel="noopener noreferrer").
 5. Zero external dependencies, self-hosted fonts, no trackers/CDNs, and safe DOM rendering.
-6. Landing page v0.2.0 release links, engine notes, and canonical manifest naming.
-7. Tool catalog static fallback parity against repository.json (or canonical 7-tool baseline).
+6. Landing page Dual-OS release links (Windows v0.2.0 .zip + Ubuntu LTS .tar.gz releases), engine notes, and canonical manifest naming.
+7. Tool catalog static fallback parity against content/tools.json and repository.json (Dual-OS grouping, zero duplicate version badges).
 8. Game studio dark CSS tokens (category accents, surface tokens) and editorial/catalog classes in site.css.
-9. Dedicated /launcher/ page checks and hub navigation consistency.
+9. Dedicated /launcher/ page Dual-OS checks and hub navigation consistency.
 10. Sitewide Launcher navigation, Substack footer links, and reframed Mission/Examples pages.
-11. Canonical tool metadata schema integrity and zero-dependency builder parity.
+11. Canonical tool metadata schema integrity and zero-dependency builder parity across (version, platform).
 """
 
 from __future__ import annotations
@@ -136,12 +136,18 @@ class PageInspector(HTMLParser):
         self.has_catalog_container: bool = False
         self.catalog_tool_cards: int = 0
         self.catalog_tools: dict[str, list[str]] = {}
+        self.catalog_version_rows: dict[str, list[dict[str, object]]] = {}
         self.catalog_tool_marks: list[str] = []
         self.catalog_tool_images: dict[str, tuple[int, str, str]] = {}
         self._current_card_icon: tuple[int, str, str] | None = None
         self._current_tool_id: str | None = None
         self._in_tool_id: bool = False
         self._in_version_tag: bool = False
+        self._in_version_item: bool = False
+        self._current_version_row: dict[str, object] | None = None
+        self._in_version_link: bool = False
+        self._current_version_link_meta: tuple[str, list[str], str | None] | None = None
+        self._version_link_text_parts: list[str] = []
         self._tag_text_parts: list[str] = []
 
     def handle_decl(self, decl: str) -> None:
@@ -188,6 +194,10 @@ class PageInspector(HTMLParser):
             if "skip-link" in classes and href == "#main":
                 self.has_skip_link = True
             self.links.append((line, href, target, rel, classes))
+            if self._in_version_item:
+                self._in_version_link = True
+                self._current_version_link_meta = (href, classes, attr_map.get("data-platform"))
+                self._version_link_text_parts = []
         elif tag == "link":
             rel_tokens = (attr_map.get("rel") or "").lower().split()
             href = attr_map.get("href") or ""
@@ -215,6 +225,15 @@ class PageInspector(HTMLParser):
             if "tool-id" in classes:
                 self._in_tool_id = True
                 self._tag_text_parts = []
+        elif tag == "li":
+            classes = (attr_map.get("class") or "").split()
+            if "version-item" in classes and self._current_tool_id:
+                self._in_version_item = True
+                self._current_version_row = {
+                    "version": "",
+                    "release_links": [],
+                    "archive_links": [],
+                }
         elif tag == "span":
             classes = (attr_map.get("class") or "").split()
             if "version-tag" in classes:
@@ -238,6 +257,8 @@ class PageInspector(HTMLParser):
             self._current_tool_id = tid
             if tid and tid not in self.catalog_tools:
                 self.catalog_tools[tid] = []
+            if tid and tid not in self.catalog_version_rows:
+                self.catalog_version_rows[tid] = []
             if tid and self._current_card_icon:
                 self.catalog_tool_images[tid] = self._current_card_icon
             self._tag_text_parts = []
@@ -246,7 +267,31 @@ class PageInspector(HTMLParser):
             ver = "".join(self._tag_text_parts).strip()
             if ver and self._current_tool_id:
                 self.catalog_tools[self._current_tool_id].append(ver)
+            if ver and self._current_version_row is not None:
+                self._current_version_row["version"] = ver
             self._tag_text_parts = []
+        elif tag == "a" and self._in_version_link:
+            self._in_version_link = False
+            link_text = "".join(self._version_link_text_parts).strip()
+            if self._current_version_row is not None and self._current_version_link_meta is not None:
+                href, classes, data_plat = self._current_version_link_meta
+                if "release-link" in classes:
+                    release_links = self._current_version_row["release_links"]
+                    assert isinstance(release_links, list)
+                    release_links.append((link_text, href))
+                elif "archive-link" in classes:
+                    archive_links = self._current_version_row["archive_links"]
+                    assert isinstance(archive_links, list)
+                    archive_links.append((link_text, href, data_plat))
+            self._current_version_link_meta = None
+            self._version_link_text_parts = []
+        elif tag == "li" and self._in_version_item:
+            self._in_version_item = False
+            if self._current_tool_id and self._current_version_row is not None:
+                self.catalog_version_rows.setdefault(self._current_tool_id, []).append(
+                    self._current_version_row
+                )
+            self._current_version_row = None
 
     def handle_data(self, data: str) -> None:
         if self.in_title:
@@ -255,6 +300,8 @@ class PageInspector(HTMLParser):
             self._current_script.append(data)
         if self._in_tool_id or self._in_version_tag:
             self._tag_text_parts.append(data)
+        if self._in_version_link:
+            self._version_link_text_parts.append(data)
 
     @property
     def title_text(self) -> str:
@@ -417,7 +464,11 @@ def validate_html_file(html_path: Path, results: TestResults) -> None:
     results.expect(inspector.has_main_id, f"{rel_name}: Missing <main id='main'> landmark")
     results.expect(inspector.has_footer, f"{rel_name}: Missing <footer class='site-footer'>")
 
-    # 2. Zero-tracker / no third-party CDN check
+    # 2. Zero-tracker / no third-party CDN check & typography check
+    results.expect(
+        "\u2014" not in content and "\u2013" not in content,
+        f"{rel_name}: Em-dash (U+2014) or en-dash (U+2013) found in HTML content",
+    )
     results.expect(
         "manifesto.html" not in content.lower() and "manifesto/" not in content.lower(),
         f"{rel_name}: Obsolete 'manifesto' route or file reference found in HTML content",
@@ -572,18 +623,35 @@ def validate_html_file(html_path: Path, results: TestResults) -> None:
         f"{rel_name}: Missing updated footer tagline 'Open-source tools and reproducible workflows for game creators.'",
     )
 
-    # 8. Landing page checks (v0.2.0 links, manifest naming, Godot version)
+    # 8. Landing page checks (Dual-OS Windows v0.2.0 .zip + Ubuntu LTS .tar.gz links, manifest naming, Godot version)
     if rel_name == "index.html":
         expected_v020_download = (
             "https://github.com/OpenGameStack-Launcher/ogs-launcher/releases/download/v0.2.0/OGS-Launcher-win64-0.2.0.zip"
         )
+        expected_ubuntu_releases = "https://github.com/OpenGameStack-Launcher/ogs-launcher/releases"
         v020_download_links = [
             href for _, href, _, _, _ in inspector.links if href == expected_v020_download
+        ]
+        ubuntu_release_links = [
+            href for _, href, _, _, _ in inspector.links if href == expected_ubuntu_releases
         ]
         results.expect(
             len(v020_download_links) >= 2,
             f"index.html: Expected at least 2 links to '{expected_v020_download}', found {len(v020_download_links)}",
         )
+        results.expect(
+            len(ubuntu_release_links) >= 2,
+            f"index.html: Expected at least 2 Ubuntu LTS release links to '{expected_ubuntu_releases}', found {len(ubuntu_release_links)}",
+        )
+        results.expect(
+            "OGS-Launcher-linux-x86_64-0.2.0.tar.gz" not in content,
+            "index.html: Dead placeholder URL 'OGS-Launcher-linux-x86_64-0.2.0.tar.gz' must not be linked",
+        )
+        for phrase in ("Ubuntu LTS", ".tar.gz", ".zip", "Windows"):
+            results.expect(
+                phrase in content,
+                f"index.html: Missing Dual-OS platform phrase '{phrase}'",
+            )
         results.expect(
             "ogs_stack.json" in content,
             "index.html: Missing canonical 'ogs_stack.json' manifest reference",
@@ -636,13 +704,30 @@ def validate_html_file(html_path: Path, results: TestResults) -> None:
         expected_v020_download = (
             "https://github.com/OpenGameStack-Launcher/ogs-launcher/releases/download/v0.2.0/OGS-Launcher-win64-0.2.0.zip"
         )
+        expected_ubuntu_releases = "https://github.com/OpenGameStack-Launcher/ogs-launcher/releases"
         v020_download_links = [
             href for _, href, _, _, _ in inspector.links if href == expected_v020_download
+        ]
+        ubuntu_release_links = [
+            href for _, href, _, _, _ in inspector.links if href == expected_ubuntu_releases
         ]
         results.expect(
             len(v020_download_links) >= 2,
             f"launcher/index.html: Expected at least 2 links to '{expected_v020_download}', found {len(v020_download_links)}",
         )
+        results.expect(
+            len(ubuntu_release_links) >= 2,
+            f"launcher/index.html: Expected at least 2 Ubuntu LTS release links to '{expected_ubuntu_releases}', found {len(ubuntu_release_links)}",
+        )
+        results.expect(
+            "OGS-Launcher-linux-x86_64-0.2.0.tar.gz" not in content,
+            "launcher/index.html: Dead placeholder URL 'OGS-Launcher-linux-x86_64-0.2.0.tar.gz' must not be linked",
+        )
+        for phrase in ("Ubuntu LTS", ".tar.gz", "linux-x86_64", "Windows 10/11"):
+            results.expect(
+                phrase in content,
+                f"launcher/index.html: Missing Dual-OS platform phrase '{phrase}'",
+            )
         results.expect(
             "Godot 4.7.2" in content,
             "launcher/index.html: Missing 'Godot 4.7.2' reference in desktop runtime description",
@@ -732,7 +817,7 @@ def validate_html_file(html_path: Path, results: TestResults) -> None:
             "krita": {"5.3.3", "5.2.15"},
             "blender": {"5.2", "4.5.7"},
             "audacity": {"3.7.8", "3.7.7"},
-            "git": {"2.56.0.4"},
+            "git": {"2.56.0"},
             "vscodium": {"1.143.17232"},
             "pixelorama": set(),
             "libresprite": set(),
@@ -750,6 +835,7 @@ def validate_html_file(html_path: Path, results: TestResults) -> None:
 
         # Verify against sibling repository.json if present
         sibling_repo = find_sibling_repository_json()
+        upstream_grouped: dict[str, dict[str, dict[str, str]]] = {}
         if sibling_repo and sibling_repo.is_file():
             try:
                 repo_data = json.loads(sibling_repo.read_text(encoding="utf-8"))
@@ -757,8 +843,11 @@ def validate_html_file(html_path: Path, results: TestResults) -> None:
                 for tool in repo_data.get("tools", []):
                     tid = tool.get("id")
                     ver = tool.get("version")
+                    plat = tool.get("platform") or "win64"
+                    arch = tool.get("archive_url") or ""
                     if tid and ver:
                         discovered_tools.setdefault(tid, set()).add(ver)
+                        upstream_grouped.setdefault(tid, {}).setdefault(ver, {})[plat] = arch
                 for tid, vers in discovered_tools.items():
                     if tid in expected_catalog_tools:
                         expected_catalog_tools[tid] = vers
@@ -771,11 +860,71 @@ def validate_html_file(html_path: Path, results: TestResults) -> None:
         )
 
         for tool_id, expected_versions in expected_catalog_tools.items():
-            actual_versions = set(inspector.catalog_tools.get(tool_id, []))
+            actual_list = inspector.catalog_tools.get(tool_id, [])
+            actual_versions = set(actual_list)
+            results.expect(
+                len(actual_list) == len(actual_versions),
+                f"tools/index.html: Tool '{tool_id}' has duplicate .version-tag badges in card: {actual_list}",
+            )
             results.expect(
                 actual_versions == expected_versions,
                 f"tools/index.html: Tool '{tool_id}' version mismatch. Expected {sorted(expected_versions)}, found {sorted(actual_versions)}",
             )
+
+        # Verify grouped Dual-OS rows in static fallback cards against content/tools.json and upstream repository.json
+        tools_json_path = REPO_ROOT / "content" / "tools.json"
+        if tools_json_path.is_file():
+            try:
+                local_catalog = json.loads(tools_json_path.read_text(encoding="utf-8"))
+                platform_order = {"win64": 0, "linux-x86_64": 1}
+                platform_labels = {"win64": "Windows archive", "linux-x86_64": "Linux archive"}
+                for tool_entry in local_catalog.get("tools", []):
+                    if tool_entry.get("tier") != "frozen":
+                        continue
+                    tid = tool_entry.get("id", "")
+                    grouped_expected: dict[str, dict[str, str]] = {}
+                    for v_item in tool_entry.get("versions", []):
+                        ver_str = v_item.get("version", "")
+                        plat_str = v_item.get("platform") or "win64"
+                        grouped_expected.setdefault(ver_str, {})[plat_str] = v_item.get("archive_url", "")
+
+                    actual_rows = inspector.catalog_version_rows.get(tid, [])
+                    results.expect(
+                        len(actual_rows) == len(grouped_expected),
+                        f"tools/index.html: Tool '{tid}' expected {len(grouped_expected)} grouped version rows, found {len(actual_rows)}",
+                    )
+                    rows_by_ver = {str(row.get("version", "")): row for row in actual_rows}
+                    for ver_str, plat_urls in grouped_expected.items():
+                        row = rows_by_ver.get(ver_str)
+                        results.expect(
+                            row is not None,
+                            f"tools/index.html: Tool '{tid}' missing grouped row for version '{ver_str}'",
+                        )
+                        if not row:
+                            continue
+                        release_links = row.get("release_links", [])
+                        archive_links = row.get("archive_links", [])
+                        assert isinstance(release_links, list) and isinstance(archive_links, list)
+                        results.expect(
+                            len(release_links) == 1 and release_links[0][0] == "Official release page",
+                            f"tools/index.html: Tool '{tid}' v{ver_str} must have exactly one 'Official release page' link",
+                        )
+                        expected_plats = sorted(plat_urls.keys(), key=lambda p: platform_order.get(p, 99))
+                        expected_archive_pairs = [
+                            (platform_labels[p], plat_urls[p], p) for p in expected_plats
+                        ]
+                        results.expect(
+                            archive_links == expected_archive_pairs,
+                            f"tools/index.html: Tool '{tid}' v{ver_str} archive links mismatch. "
+                            f"Expected {expected_archive_pairs}, found {archive_links}",
+                        )
+                        if tid in upstream_grouped and ver_str in upstream_grouped[tid]:
+                            results.expect(
+                                plat_urls == upstream_grouped[tid][ver_str],
+                                f"tools/index.html: Tool '{tid}' v{ver_str} platform archives differ from sibling repository.json",
+                            )
+            except Exception as exc:
+                results.expect(False, f"tools/index.html: Failed Dual-OS static row check: {exc}")
 
         results.expect(
             len(inspector.catalog_tool_marks) == 0,
@@ -875,6 +1024,11 @@ def validate_html_file(html_path: Path, results: TestResults) -> None:
             "./${toolId}/" in combined_scripts,
             "tools/index.html: Inline dynamic catalog script must generate profile link './${toolId}/'",
         )
+        for js_token in ("win64", "linux-x86_64", "Windows archive", "Linux archive", "Official release page"):
+            results.expect(
+                js_token in combined_scripts,
+                f"tools/index.html: Inline dynamic catalog script missing Dual-OS token '{js_token}'",
+            )
 
     # 10. Dedicated tool profile pages (tools/<id>/index.html)
     tool_profile_prefix = "tools/"
@@ -952,36 +1106,61 @@ def validate_tool_profile_page(
         f"{rel_name}: Missing tool id '{tool_id}' in ogs_stack.json configuration snippet",
     )
 
-    # Exact version and SHA-256 parity with content/tools.json
+    # Exact version, platform, and SHA-256 parity with content/tools.json
     versions = tool_data.get("versions", [])
     results.expect(
         len(versions) > 0,
         f"{rel_name}: Tier-1 frozen tool '{tool_id}' must have at least one frozen version",
     )
+    seen_vp: set[tuple[str, str]] = set()
     for ver in versions:
         v_str = ver.get("version", "")
+        v_plat = ver.get("platform") or "win64"
         v_sha = ver.get("sha256", "")
         v_arch = ver.get("archive_url", "")
         v_exe = ver.get("executable_path", "")
+        results.expect(
+            v_plat in ("win64", "linux-x86_64"),
+            f"{rel_name}: Unsupported platform {v_plat!r} in content/tools.json",
+        )
+        results.expect(
+            (v_str, v_plat) not in seen_vp,
+            f"{rel_name}: Duplicate (version, platform) key ({v_str!r}, {v_plat!r}) in content/tools.json",
+        )
+        seen_vp.add((v_str, v_plat))
         results.expect(
             v_str in content,
             f"{rel_name}: Missing frozen version tag '{v_str}'",
         )
         results.expect(
+            v_plat in content,
+            f"{rel_name}: Missing platform identifier '{v_plat}' for version '{v_str}'",
+        )
+        results.expect(
             v_sha in content,
-            f"{rel_name}: Missing sha256 checksum '{v_sha}' for version '{v_str}'",
+            f"{rel_name}: Missing sha256 checksum '{v_sha}' for version '{v_str}' ({v_plat})",
         )
         if v_arch:
             has_arch_link = any(href == v_arch for _, href, _, _, _ in inspector.links)
             results.expect(
                 has_arch_link,
-                f"{rel_name}: Missing archive download link '{v_arch}' for version '{v_str}'",
+                f"{rel_name}: Missing archive download link '{v_arch}' for version '{v_str}' ({v_plat})",
             )
         if v_exe:
             results.expect(
                 v_exe in content,
-                f"{rel_name}: Missing relative executable path '{v_exe}' for version '{v_str}'",
+                f"{rel_name}: Missing relative executable path '{v_exe}' for version '{v_str}' ({v_plat})",
             )
+
+    if tool_id == "git":
+        results.expect(
+            "&quot;version&quot;: &quot;2.56.0&quot;" in content,
+            f"{rel_name}: Git ogs_stack.json snippet must declare normalized version '2.56.0'",
+        )
+        results.expect(
+            "&quot;version&quot;: &quot;2.56.0.4&quot;" not in content,
+            f"{rel_name}: Git ogs_stack.json snippet must not reference unnormalized '2.56.0.4'",
+        )
 
     # Parity with sibling repository.json if present
     sibling_repo = find_sibling_repository_json()
@@ -991,16 +1170,27 @@ def validate_tool_profile_page(
             for r_item in repo_data.get("tools", []):
                 if r_item.get("id") == tool_id:
                     r_ver = r_item.get("version", "")
+                    r_plat = r_item.get("platform") or "win64"
                     r_sha = r_item.get("sha256", "")
                     r_arch = r_item.get("archive_url", "")
+                    r_exe = r_item.get("executable_path", "")
                     results.expect(
                         r_ver in content,
                         f"{rel_name}: Missing upstream version '{r_ver}' from repository.json",
                     )
                     results.expect(
-                        r_sha in content,
-                        f"{rel_name}: Missing upstream sha256 checksum '{r_sha}' for version '{r_ver}' from repository.json",
+                        r_plat in content,
+                        f"{rel_name}: Missing upstream platform '{r_plat}' for version '{r_ver}' from repository.json",
                     )
+                    results.expect(
+                        r_sha in content,
+                        f"{rel_name}: Missing upstream sha256 checksum '{r_sha}' for version '{r_ver}' ({r_plat}) from repository.json",
+                    )
+                    if r_exe:
+                        results.expect(
+                            r_exe in content,
+                            f"{rel_name}: Missing upstream executable_path '{r_exe}' for version '{r_ver}' ({r_plat}) from repository.json",
+                        )
                     if r_arch:
                         has_upstream_link = any(href == r_arch for _, href, _, _, _ in inspector.links)
                         results.expect(
@@ -1036,6 +1226,11 @@ def validate_tool_profile_page(
 def validate_css_file(css_path: Path, results: TestResults) -> None:
     rel_name = css_path.relative_to(REPO_ROOT).as_posix()
     content = css_path.read_text(encoding="utf-8")
+
+    results.expect(
+        "\u2014" not in content and "\u2013" not in content,
+        f"{rel_name}: Em-dash (U+2014) or en-dash (U+2013) found in CSS file",
+    )
 
     lower_content = content.lower()
     for pattern in FORBIDDEN_EXTERNAL_PATTERNS:
@@ -1099,6 +1294,9 @@ def validate_css_file(css_path: Path, results: TestResults) -> None:
             ".code-block",
             ".code-header",
             ".callout",
+            ".version-item",
+            ".archive-link",
+            ".platform-cell",
         ]
         for cls in required_css_classes:
             results.expect(
@@ -1215,47 +1413,106 @@ def validate_tools_metadata_and_builder(results: TestResults) -> None:
                     f"content/tools.json tool '{tid}' resource {r_idx} url must start with 'https://' (found {r_url!r})",
                 )
 
-    # Parity against sibling repository.json if present
+    # Parity against sibling repository.json if present (and standalone frozen entry count check)
+    total_frozen_entries = sum(
+        len(tools_by_id[fid].get("versions", []))
+        for fid in expected_frozen
+        if fid in tools_by_id
+    )
+    results.expect(
+        total_frozen_entries == 18,
+        f"content/tools.json expected 18 Dual-OS frozen version entries across Tier-1 tools, found {total_frozen_entries}",
+    )
+
     sibling_repo = find_sibling_repository_json()
     if sibling_repo and sibling_repo.is_file():
         try:
             repo_data = json.loads(sibling_repo.read_text(encoding="utf-8"))
-            for repo_tool in repo_data.get("tools", []):
+            repo_tools = repo_data.get("tools", [])
+            results.expect(
+                total_frozen_entries == len(repo_tools),
+                f"content/tools.json total frozen entry count ({total_frozen_entries}) must match sibling repository.json ({len(repo_tools)})",
+            )
+            for repo_tool in repo_tools:
                 rtid = repo_tool.get("id")
                 rver = repo_tool.get("version")
+                rplat = repo_tool.get("platform") or "win64"
                 results.expect(
                     rtid in tools_by_id,
                     f"Sibling repository.json tool '{rtid}' missing from content/tools.json",
                 )
                 if rtid in tools_by_id:
-                    tool_vers = {v.get("version"): v for v in tools_by_id[rtid].get("versions", [])}
+                    tool_vers = {
+                        (v.get("version"), v.get("platform") or "win64"): v
+                        for v in tools_by_id[rtid].get("versions", [])
+                        if isinstance(v, dict)
+                    }
                     results.expect(
-                        rver in tool_vers,
-                        f"Sibling repository.json tool '{rtid}' version '{rver}' missing from content/tools.json",
+                        (rver, rplat) in tool_vers,
+                        f"Sibling repository.json tool '{rtid}' version '{rver}' platform '{rplat}' missing from content/tools.json",
                     )
-                    if rver in tool_vers:
-                        match_ver = tool_vers[rver]
+                    if (rver, rplat) in tool_vers:
+                        match_ver = tool_vers[(rver, rplat)]
                         for key in ("category", "info_url", "archive_url", "sha256", "size_bytes", "executable_path"):
                             results.expect(
                                 match_ver.get(key) == repo_tool.get(key),
-                                f"Parity mismatch for '{rtid}' v{rver} field '{key}': expected {repo_tool.get(key)!r}, found {match_ver.get(key)!r}",
+                                f"Parity mismatch for '{rtid}' v{rver} ({rplat}) field '{key}': expected {repo_tool.get(key)!r}, found {match_ver.get(key)!r}",
                             )
+                        results.expect(
+                            (match_ver.get("platform") or "win64") == rplat,
+                            f"Parity mismatch for '{rtid}' v{rver} platform: expected {rplat!r}, found {match_ver.get('platform')!r}",
+                        )
         except Exception as exc:
             results.expect(False, f"Failed checking parity against sibling repository.json: {exc}")
 
-    # 4. Content builder validator integration
+    # 4. Content builder validator & rendered output parity integration
     builder_script = REPO_ROOT / "scripts" / "build_content.py"
     results.expect(builder_script.is_file(), "scripts/build_content.py must exist")
     if builder_script.is_file():
         try:
             if str(REPO_ROOT) not in sys.path:
                 sys.path.insert(0, str(REPO_ROOT))
-            from scripts.build_content import validate_tools_metadata
-            validation_errors = validate_tools_metadata(data, sibling_repo_path=sibling_repo if (sibling_repo and sibling_repo.is_file()) else None)
+            from scripts.build_content import (
+                render_catalog_static_html,
+                render_tool_profile_page,
+                validate_tools_metadata,
+            )
+            validation_errors = validate_tools_metadata(
+                data,
+                sibling_repo_path=sibling_repo if (sibling_repo and sibling_repo.is_file()) else None,
+            )
             results.expect(
                 len(validation_errors) == 0,
                 f"scripts/build_content.py validate_tools_metadata reported errors: {validation_errors}",
             )
+            tools_index_file = REPO_ROOT / "tools" / "index.html"
+            if tools_index_file.is_file():
+                tools_html = tools_index_file.read_text(encoding="utf-8").replace("\r\n", "\n")
+                catalog_match = re.search(
+                    r'<section class="catalog"[^>]*data-catalog>\n(.*?)\n        </section>',
+                    tools_html,
+                    re.DOTALL,
+                )
+                expected_catalog_html = render_catalog_static_html(data, base_url="..")
+                results.expect(
+                    catalog_match is not None and catalog_match.group(1) == expected_catalog_html,
+                    "tools/index.html static [data-catalog] section is out of sync with scripts/build_content.py render_catalog_static_html()",
+                )
+            cat_map = {c.get("name"): c for c in categories if isinstance(c, dict)}
+            for fid in sorted(expected_frozen):
+                tool_obj = tools_by_id.get(fid)
+                profile_file = REPO_ROOT / "tools" / fid / "index.html"
+                if tool_obj and profile_file.is_file():
+                    expected_profile = render_tool_profile_page(
+                        tool_obj,
+                        cat_map.get(tool_obj.get("category", ""), {"name": tool_obj.get("category", ""), "id": "general"}),
+                        base_url="../..",
+                    )
+                    actual_profile = profile_file.read_text(encoding="utf-8").replace("\r\n", "\n")
+                    results.expect(
+                        actual_profile == expected_profile,
+                        f"tools/{fid}/index.html is out of sync with scripts/build_content.py render_tool_profile_page()",
+                    )
         except Exception as exc:
             results.expect(False, f"Failed to invoke scripts/build_content.py validation: {exc}")
 

@@ -216,7 +216,11 @@ ul {
 .nav-link:focus-visible,
 .btn:focus-visible,
 .btn-outline:focus-visible,
-.filter-btn:focus-visible {
+.filter-btn:focus-visible,
+.release-link:focus-visible,
+.archive-link:focus-visible,
+.tool-title-link:focus-visible,
+.tool-profile-link:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 4px;
     border-radius: 4px;
@@ -432,6 +436,7 @@ ul {
 }
 
 .card {
+    min-width: 0;
     background: var(--card-bg);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
@@ -884,6 +889,11 @@ strong {
     vertical-align: middle;
 }
 
+.version-table .platform-cell,
+.version-table td:nth-child(3) {
+    white-space: nowrap;
+}
+
 .spec-table tbody tr:last-child td,
 .version-table tbody tr:last-child td {
     border-bottom: none;
@@ -1318,7 +1328,8 @@ strong {
 .tool-id-row {
     display: flex;
     align-items: center;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 10px 14px;
     margin-bottom: 0.8rem;
 }
 
@@ -1359,13 +1370,14 @@ strong {
     color: #e2e8f0;
     font-size: 0.95rem;
     display: flex;
-    gap: 12px;
+    gap: 10px 12px;
     align-items: center;
     flex-wrap: wrap;
     background: rgba(0, 0, 0, 0.2);
-    padding: 8px 12px;
+    padding: 10px 12px;
     border-radius: 8px;
     border: 1px solid var(--card-border);
+    min-width: 0;
 }
 
 .version-tag {
@@ -1385,10 +1397,12 @@ strong {
     color: #cbd5f5;
     font-size: 0.85rem;
     font-family: "IBM Plex Mono", "Segoe UI", monospace;
-    padding: 4px 10px;
+    padding: 5px 10px;
     border-radius: 4px;
-    background: rgba(255,255,255,0.03);
-    border: 1px solid transparent;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    white-space: nowrap;
+    max-width: 100%;
 }
 
 .release-link:hover,
@@ -1614,6 +1628,8 @@ strong {
         align-items: stretch;
         width: 100%;
         max-width: 320px;
+        margin-left: auto;
+        margin-right: auto;
     }
 
     .btn {
@@ -1621,7 +1637,7 @@ strong {
     }
 
     .grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         gap: 1.5rem;
     }
 
@@ -1696,6 +1712,17 @@ strong {
         width: 90px;
         height: 90px;
         font-size: 2.5rem;
+    }
+
+    .version-item {
+        gap: 8px;
+        padding: 8px 10px;
+    }
+
+    .release-link,
+    .archive-link {
+        font-size: 0.8rem;
+        padding: 4px 8px;
     }
 
     .tool-profile-header {

@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description"
-        content="Open Game Stack Launcher: The sovereign desktop launcher for reproducible game development toolchains. Built with Godot 4.7.2 for Windows 10/11 x64.">
+        content="Open Game Stack Launcher: The sovereign desktop launcher for reproducible game development toolchains. Built with Godot 4.7.2 for Windows 10/11 (win64) and Ubuntu LTS (linux-x86_64).">
 
     <link rel="icon" type="image/png" href="../favicon.png">
     <link rel="stylesheet" href="../assets/css/site.css">
@@ -45,9 +45,19 @@
                                 <path d="M4 19h16"></path>
                             </svg>
                         </span>
-                        <span>Download v0.2.0</span>
+                        <span>Windows v0.2.0 (.zip)</span>
                     </a>
-                    <a href="https://github.com/OpenGameStack-Launcher/ogs-launcher" class="btn" target="_blank" rel="noopener noreferrer">
+                    <a href="https://github.com/OpenGameStack-Launcher/ogs-launcher/releases" class="btn" target="_blank" rel="noopener noreferrer">
+                        <span class="btn-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" role="img" focusable="false">
+                                <path d="M12 3v11"></path>
+                                <path d="m8 11 4 4 4-4"></path>
+                                <path d="M4 19h16"></path>
+                            </svg>
+                        </span>
+                        <span>Ubuntu LTS (.tar.gz)</span>
+                    </a>
+                    <a href="https://github.com/OpenGameStack-Launcher/ogs-launcher" class="btn btn-outline" target="_blank" rel="noopener noreferrer">
                         <span class="btn-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" role="img" focusable="false">
                                 <path d="M14 4h6v6"></path>
@@ -82,9 +92,10 @@
                     </a>
                 </div>
             </div>
-            <p class="hero-note">Current target: Windows 10/11 (x64), built with Godot 4.7.2.</p>
+            <p class="hero-note">Current targets: Windows 10/11 (win64 portable .zip) and Ubuntu LTS (linux-x86_64 portable .tar.gz), built with Godot 4.7.2.</p>
             <div class="hero-badges">
                 <span class="badge">Windows 10/11 x64</span>
+                <span class="badge">Ubuntu LTS x86_64</span>
                 <span class="badge">Godot 4.7.2</span>
                 <span class="badge">Offline-First</span>
                 <span class="badge">Zero Telemetry</span>
@@ -108,8 +119,8 @@
                     <tbody>
                         <tr>
                             <td><strong>Operating System</strong></td>
-                            <td>Windows 10 / Windows 11 (64-bit)</td>
-                            <td>Tested on modern x86_64 desktop installations</td>
+                            <td>Windows 10/11 (win64) &amp; Ubuntu LTS (linux-x86_64)</td>
+                            <td>Portable Dual-OS builds tested on 64-bit x86_64 desktop installations</td>
                         </tr>
                         <tr>
                             <td><strong>Application Runtime</strong></td>
@@ -128,8 +139,8 @@
                         </tr>
                         <tr>
                             <td><strong>Distribution Model</strong></td>
-                            <td>Portable zip archive</td>
-                            <td>Extract and launch immediately without administrative elevation</td>
+                            <td>Portable .zip (Windows) &amp; .tar.gz (Ubuntu LTS)</td>
+                            <td>Extract and run <code>OGS-Launcher.exe</code> or <code>./OGS-Launcher.x86_64</code> without installers</td>
                         </tr>
                     </tbody>
                 </table>
@@ -154,7 +165,7 @@
                 </div>
                 <div class="card">
                     <h3>Seal for Delivery</h3>
-                    <p>Package your game source, configuration manifests, and exact tool binaries into an archived bundle. Create reproducible game archives ready for 20+ year long-term sustainment or team distribution.</p>
+                    <p>Package your game source, configuration manifests, and exact tool binaries into a standalone archive (<code>.zip</code> on Windows, <code>.tar.gz</code> on Linux). Create reproducible game bundles ready for 20+ year long-term sustainment or team distribution.</p>
                 </div>
             </div>
         </section>
@@ -224,19 +235,19 @@
             <ul class="release-list">
                 <li><strong>Audit Manifests:</strong> Confirm that all tools in <code>ogs_stack.json</code> and configuration values in <code>ogs_config.json</code> match current project requirements.</li>
                 <li><strong>Lock Binaries:</strong> Bundle verified tool archives and engine runtimes alongside the project repository.</li>
-                <li><strong>Generate Distribution Archive:</strong> Export a standalone, self-sufficient package that can be reopened decades into the future without relying on external servers or package managers.</li>
+                <li><strong>Generate Distribution Archive:</strong> Export a standalone, self-sufficient package (<code>.zip</code> on Windows, <code>.tar.gz</code> on Linux) that can be reopened decades into the future without relying on external servers or package managers.</li>
             </ul>
         </section>
 
         <section class="release" id="download">
             <div class="release-panel">
                 <div class="eyebrow">Get Started</div>
-                <h2>Download OGS Launcher v0.2.0</h2>
-                <p>Start building games with sovereign, version-locked open-source toolchains on Windows 10/11 (x64).</p>
+                <h2>Download OGS Launcher</h2>
+                <p>Start building games with sovereign, version-locked open-source toolchains on Windows 10/11 (win64) and Ubuntu LTS (linux-x86_64).</p>
                 <ul class="release-list">
-                    <li>Self-contained portable package with Godot 4.7.2 application runtime.</li>
+                    <li>Self-contained portable packages (<code>.zip</code> for Windows v0.2.0, <code>.tar.gz</code> for Ubuntu LTS on GitHub Releases) with Godot 4.7.2 runtime.</li>
                     <li>Full support for <code>ogs_stack.json</code> and <code>ogs_config.json</code> manifests.</li>
-                    <li>Integrated tool cache management, offline launching, and Seal for Delivery packaging.</li>
+                    <li>Integrated tool cache management, offline launching, and Dual-OS Seal for Delivery packaging (<code>.zip</code> on Windows, <code>.tar.gz</code> on Linux).</li>
                 </ul>
                 <div class="hero-actions-group">
                     <a href="https://github.com/OpenGameStack-Launcher/ogs-launcher/releases/download/v0.2.0/OGS-Launcher-win64-0.2.0.zip" class="btn" target="_blank" rel="noopener noreferrer">
@@ -247,7 +258,17 @@
                                 <path d="M4 19h16"></path>
                             </svg>
                         </span>
-                        <span>Download v0.2.0</span>
+                        <span>Windows v0.2.0 (.zip)</span>
+                    </a>
+                    <a href="https://github.com/OpenGameStack-Launcher/ogs-launcher/releases" class="btn btn-outline" target="_blank" rel="noopener noreferrer">
+                        <span class="btn-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" role="img" focusable="false">
+                                <path d="M12 3v11"></path>
+                                <path d="m8 11 4 4 4-4"></path>
+                                <path d="M4 19h16"></path>
+                            </svg>
+                        </span>
+                        <span>Ubuntu LTS (.tar.gz)</span>
                     </a>
                     <a href="https://github.com/OpenGameStack-Launcher/ogs-launcher" class="btn btn-outline" target="_blank" rel="noopener noreferrer">
                         <span class="btn-icon" aria-hidden="true">
