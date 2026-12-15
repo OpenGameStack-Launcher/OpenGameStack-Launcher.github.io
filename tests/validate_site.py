@@ -8,7 +8,7 @@ Checks:
 3. Internal relative link and asset path resolution across HTML and CSS files.
 4. Accessibility (image alt attributes) and external link security (rel="noopener noreferrer").
 5. Zero external dependencies, self-hosted fonts, no trackers/CDNs, and safe DOM rendering.
-6. Landing page Dual-OS release links (Windows v0.2.0 .zip + Ubuntu LTS .tar.gz releases), engine notes, and canonical manifest naming.
+6. Landing page Dual-OS release links (Windows v0.3.0 .zip + Ubuntu LTS v0.3.0 .tar.gz direct release packages), engine notes, and canonical manifest naming.
 7. Tool catalog static fallback parity against content/tools.json and repository.json (Dual-OS grouping, zero duplicate version badges).
 8. Game studio dark CSS tokens (category accents, surface tokens) and editorial/catalog classes in site.css.
 9. Dedicated /launcher/ page Dual-OS checks and hub navigation consistency.
@@ -436,6 +436,72 @@ def resolve_local_reference(source_file: Path, raw_ref: str) -> tuple[Path | Non
     return curr.resolve(), fragment
 
 
+LAUNCHER_WIN_RELEASE_URL = (
+    "https://github.com/OpenGameStack-Launcher/ogs-launcher/releases/download/v0.3.0/OGS-Launcher-win64-0.3.0.zip"
+)
+LAUNCHER_LINUX_RELEASE_URL = (
+    "https://github.com/OpenGameStack-Launcher/ogs-launcher/releases/download/v0.3.0/OGS-Launcher-linux-x86_64-0.3.0.tar.gz"
+)
+OBSOLETE_LAUNCHER_GENERIC_RELEASES_URL = (
+    "https://github.com/OpenGameStack-Launcher/ogs-launcher/releases"
+)
+
+
+def validate_launcher_release_links(
+    rel_name: str,
+    content: str,
+    inspector: PageInspector,
+    results: TestResults,
+) -> None:
+    """Validates direct v0.3.0 Dual-OS release download links and labels on launcher entry pages."""
+    win_download_links = [
+        href for _, href, _, _, _ in inspector.links if href == LAUNCHER_WIN_RELEASE_URL
+    ]
+    linux_download_links = [
+        href for _, href, _, _, _ in inspector.links if href == LAUNCHER_LINUX_RELEASE_URL
+    ]
+    generic_release_links = [
+        href
+        for _, href, _, _, _ in inspector.links
+        if href.rstrip("/") == OBSOLETE_LAUNCHER_GENERIC_RELEASES_URL
+    ]
+
+    results.expect(
+        len(win_download_links) >= 2,
+        f"{rel_name}: Expected at least 2 links to '{LAUNCHER_WIN_RELEASE_URL}', found {len(win_download_links)}",
+    )
+    results.expect(
+        len(linux_download_links) >= 2,
+        f"{rel_name}: Expected at least 2 links to '{LAUNCHER_LINUX_RELEASE_URL}', found {len(linux_download_links)}",
+    )
+    results.expect(
+        len(generic_release_links) == 0,
+        f"{rel_name}: Generic '{OBSOLETE_LAUNCHER_GENERIC_RELEASES_URL}' download links must be replaced with direct v0.3.0 asset URLs (found {len(generic_release_links)})",
+    )
+
+    results.expect(
+        content.count("Windows v0.3.0 (.zip)") >= 2,
+        f"{rel_name}: Expected at least 2 'Windows v0.3.0 (.zip)' button labels",
+    )
+    results.expect(
+        content.count("Ubuntu LTS v0.3.0 (.tar.gz)") >= 2,
+        f"{rel_name}: Expected at least 2 'Ubuntu LTS v0.3.0 (.tar.gz)' button labels",
+    )
+
+    for obsolete_token in (
+        "OGS-Launcher-win64-0.2.0.zip",
+        "OGS-Launcher-linux-x86_64-0.2.0.tar.gz",
+        "Windows v0.2.0 (.zip)",
+        "Ubuntu LTS (.tar.gz)",
+        "v0.2.0",
+        "0.2.0",
+    ):
+        results.expect(
+            obsolete_token not in content,
+            f"{rel_name}: Obsolete launcher release reference '{obsolete_token}' must be removed",
+        )
+
+
 def validate_html_file(html_path: Path, results: TestResults) -> None:
     rel_name = html_path.relative_to(REPO_ROOT).as_posix()
     content = html_path.read_text(encoding="utf-8")
@@ -623,30 +689,9 @@ def validate_html_file(html_path: Path, results: TestResults) -> None:
         f"{rel_name}: Missing updated footer tagline 'Open-source tools and reproducible workflows for game creators.'",
     )
 
-    # 8. Landing page checks (Dual-OS Windows v0.2.0 .zip + Ubuntu LTS .tar.gz links, manifest naming, Godot version)
+    # 8. Landing page checks (Dual-OS Windows v0.3.0 .zip + Ubuntu LTS v0.3.0 .tar.gz direct release packages, manifest naming, Godot version)
     if rel_name == "index.html":
-        expected_v020_download = (
-            "https://github.com/OpenGameStack-Launcher/ogs-launcher/releases/download/v0.2.0/OGS-Launcher-win64-0.2.0.zip"
-        )
-        expected_ubuntu_releases = "https://github.com/OpenGameStack-Launcher/ogs-launcher/releases"
-        v020_download_links = [
-            href for _, href, _, _, _ in inspector.links if href == expected_v020_download
-        ]
-        ubuntu_release_links = [
-            href for _, href, _, _, _ in inspector.links if href == expected_ubuntu_releases
-        ]
-        results.expect(
-            len(v020_download_links) >= 2,
-            f"index.html: Expected at least 2 links to '{expected_v020_download}', found {len(v020_download_links)}",
-        )
-        results.expect(
-            len(ubuntu_release_links) >= 2,
-            f"index.html: Expected at least 2 Ubuntu LTS release links to '{expected_ubuntu_releases}', found {len(ubuntu_release_links)}",
-        )
-        results.expect(
-            "OGS-Launcher-linux-x86_64-0.2.0.tar.gz" not in content,
-            "index.html: Dead placeholder URL 'OGS-Launcher-linux-x86_64-0.2.0.tar.gz' must not be linked",
-        )
+        validate_launcher_release_links(rel_name, content, inspector, results)
         for phrase in ("Ubuntu LTS", ".tar.gz", ".zip", "Windows"):
             results.expect(
                 phrase in content,
@@ -701,28 +746,7 @@ def validate_html_file(html_path: Path, results: TestResults) -> None:
             inspector.title_text == "Launcher | Open Game Stack",
             f"launcher/index.html: Expected title 'Launcher | Open Game Stack', found '{inspector.title_text}'",
         )
-        expected_v020_download = (
-            "https://github.com/OpenGameStack-Launcher/ogs-launcher/releases/download/v0.2.0/OGS-Launcher-win64-0.2.0.zip"
-        )
-        expected_ubuntu_releases = "https://github.com/OpenGameStack-Launcher/ogs-launcher/releases"
-        v020_download_links = [
-            href for _, href, _, _, _ in inspector.links if href == expected_v020_download
-        ]
-        ubuntu_release_links = [
-            href for _, href, _, _, _ in inspector.links if href == expected_ubuntu_releases
-        ]
-        results.expect(
-            len(v020_download_links) >= 2,
-            f"launcher/index.html: Expected at least 2 links to '{expected_v020_download}', found {len(v020_download_links)}",
-        )
-        results.expect(
-            len(ubuntu_release_links) >= 2,
-            f"launcher/index.html: Expected at least 2 Ubuntu LTS release links to '{expected_ubuntu_releases}', found {len(ubuntu_release_links)}",
-        )
-        results.expect(
-            "OGS-Launcher-linux-x86_64-0.2.0.tar.gz" not in content,
-            "launcher/index.html: Dead placeholder URL 'OGS-Launcher-linux-x86_64-0.2.0.tar.gz' must not be linked",
-        )
+        validate_launcher_release_links(rel_name, content, inspector, results)
         for phrase in ("Ubuntu LTS", ".tar.gz", "linux-x86_64", "Windows 10/11"):
             results.expect(
                 phrase in content,
