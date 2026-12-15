@@ -26,11 +26,11 @@ python tests/validate_site.py
 ### Expected Output
 ```text
 # With sibling ../ogs-frozen-stacks/repository.json present:
-OGS Website Validation Summary: 3129 checks run | tests passed: 3129 | tests failed: 0
+OGS Website Validation Summary: 3145 checks run | tests passed: 3145 | tests failed: 0
 All static website validation checks passed.
 
 # In standalone CI mode (without sibling repository.json):
-OGS Website Validation Summary: 2865 checks run | tests passed: 2865 | tests failed: 0
+OGS Website Validation Summary: 2881 checks run | tests passed: 2881 | tests failed: 0
 All static website validation checks passed.
 ```
 
@@ -102,8 +102,8 @@ python scripts/build_content.py --build
    - Prohibits em-dashes (`U+2014`) and en-dashes (`U+2013`) across HTML and CSS source files.
 6. **Hub Landing Page Verifications (`index.html`):**
    - Asserts hub navigation and callout links to `launcher/`, `tools/`, `mission/`, `examples/`, and Substack (`https://opengamestack.substack.com/`).
-   - Asserts Dual-OS download links: at least 2 Windows links pointing to the current published release package (`OGS-Launcher-win64-0.2.0.zip` under `v0.2.0`) and at least 2 Ubuntu LTS release links pointing to `https://github.com/OpenGameStack-Launcher/ogs-launcher/releases`, alongside Dual-OS platform phrases (`Ubuntu LTS`, `.tar.gz`, `.zip`, `Windows`).
-   - Guards against dead placeholder archive URLs (`OGS-Launcher-linux-x86_64-0.2.0.tar.gz`).
+   - Asserts Dual-OS download links via `validate_launcher_release_links()`: at least 2 Windows links pointing to the direct `v0.3.0` release package (`https://github.com/OpenGameStack-Launcher/ogs-launcher/releases/download/v0.3.0/OGS-Launcher-win64-0.3.0.zip`) with label `Windows v0.3.0 (.zip)`, and at least 2 Ubuntu LTS links pointing to the direct `v0.3.0` release package (`https://github.com/OpenGameStack-Launcher/ogs-launcher/releases/download/v0.3.0/OGS-Launcher-linux-x86_64-0.3.0.tar.gz`) with label `Ubuntu LTS v0.3.0 (.tar.gz)`, alongside Dual-OS platform phrases (`Ubuntu LTS`, `.tar.gz`, `.zip`, `Windows`).
+   - Guards against generic `/releases` download links (`https://github.com/OpenGameStack-Launcher/ogs-launcher/releases`) and obsolete `v0.2.0` / `0.2.0` release references (`OGS-Launcher-win64-0.2.0.zip`, `OGS-Launcher-linux-x86_64-0.2.0.tar.gz`, `Windows v0.2.0 (.zip)`, `Ubuntu LTS (.tar.gz)`).
    - Asserts canonical manifest and config naming (`ogs_stack.json` and `ogs_config.json`).
    - Asserts Godot engine target reference (`Godot 4.7.2`).
    - Prohibits obsolete `v0.1.5` release links and legacy un-prefixed `stack.json` naming.
@@ -136,8 +136,8 @@ python scripts/build_content.py --build
    - Verifies that `index.html` includes the secondary CTA button with text `The Mission` pointing to `mission/`.
 10. **Dedicated Launcher Page Verifications (`launcher/index.html`):**
     - Verifies that `launcher/index.html` title text equals `Launcher | Open Game Stack`.
-    - Asserts Dual-OS download links: at least 2 Windows links pointing to the current published release package (`OGS-Launcher-win64-0.2.0.zip` under `v0.2.0`) and at least 2 Ubuntu LTS release links pointing to `https://github.com/OpenGameStack-Launcher/ogs-launcher/releases`, alongside Dual-OS platform phrases (`Ubuntu LTS`, `.tar.gz`, `linux-x86_64`, `Windows 10/11`).
-    - Guards against dead placeholder archive URLs (`OGS-Launcher-linux-x86_64-0.2.0.tar.gz`).
+    - Asserts Dual-OS download links via `validate_launcher_release_links()`: at least 2 Windows links pointing to the direct `v0.3.0` release package (`https://github.com/OpenGameStack-Launcher/ogs-launcher/releases/download/v0.3.0/OGS-Launcher-win64-0.3.0.zip`) with label `Windows v0.3.0 (.zip)`, and at least 2 Ubuntu LTS links pointing to the direct `v0.3.0` release package (`https://github.com/OpenGameStack-Launcher/ogs-launcher/releases/download/v0.3.0/OGS-Launcher-linux-x86_64-0.3.0.tar.gz`) with label `Ubuntu LTS v0.3.0 (.tar.gz)`, alongside Dual-OS platform phrases (`Ubuntu LTS`, `.tar.gz`, `linux-x86_64`, `Windows 10/11`).
+    - Guards against generic `/releases` download links (`https://github.com/OpenGameStack-Launcher/ogs-launcher/releases`) and obsolete `v0.2.0` / `0.2.0` release references (`OGS-Launcher-win64-0.2.0.zip`, `OGS-Launcher-linux-x86_64-0.2.0.tar.gz`, `Windows v0.2.0 (.zip)`, `Ubuntu LTS (.tar.gz)`).
     - Asserts desktop application runtime reference (`Godot 4.7.2`).
     - Asserts canonical manifest references (`ogs_stack.json` and `ogs_config.json`).
 11. **Reference Examples Showcase Verifications (`examples/index.html`):**

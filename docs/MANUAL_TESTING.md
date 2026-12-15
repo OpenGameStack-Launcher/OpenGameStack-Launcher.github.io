@@ -29,13 +29,13 @@ Open `http://127.0.0.1:8000` in your browser. When finished, stop the server (`C
 - [ ] **Hero Actions & Hub CTAs:**
   - `Explore Tools` button navigates to `tools/` using a clean directory URL.
   - `OGS Launcher` button navigates to `launcher/` using a clean directory URL.
-  - `Windows v0.2.0 (.zip)` buttons in the hero and `#alpha-download` point to `https://github.com/OpenGameStack-Launcher/ogs-launcher/releases/download/v0.2.0/OGS-Launcher-win64-0.2.0.zip`.
-  - `Ubuntu LTS (.tar.gz)` buttons in the hero and `#alpha-download` point to `https://github.com/OpenGameStack-Launcher/ogs-launcher/releases`.
+  - `Windows v0.3.0 (.zip)` buttons in the hero and `#alpha-download` point to `https://github.com/OpenGameStack-Launcher/ogs-launcher/releases/download/v0.3.0/OGS-Launcher-win64-0.3.0.zip`.
+  - `Ubuntu LTS v0.3.0 (.tar.gz)` buttons in the hero and `#alpha-download` point to `https://github.com/OpenGameStack-Launcher/ogs-launcher/releases/download/v0.3.0/OGS-Launcher-linux-x86_64-0.3.0.tar.gz`.
   - `The Mission` button navigates to `mission/` using a clean directory URL.
   - Engine target note states: `Current targets: Windows 10/11 (win64 portable .zip) and Ubuntu LTS (linux-x86_64 portable .tar.gz), built with Godot 4.7.2.`.
 - [ ] **Audience Cards:** The three audience cards (`For Indie Creators`, `For Game Studios`, `For Defense & Enterprise`) render in a 3-column grid on desktop and stack into a single column on narrow viewports (`<= 768px`).
 - [ ] **Featured Tools Section:** The five category preview cards (Engine, 2D Pipeline, 3D Pipeline, Audio Production, Code & Versioning) render cleanly with category badges, and `Browse Full Tool Directory` navigates to `tools/`.
-- [ ] **Launcher Application Panel:** The release card in `#alpha-download` presents Dual-OS portable release highlights (`.zip` on Windows, `.tar.gz` on Linux for Seal for Delivery), links to `launcher/` via `Launcher Guide & Details`, and includes both `Windows v0.2.0 (.zip)` and `Ubuntu LTS (.tar.gz)` download buttons.
+- [ ] **Launcher Application Panel:** The release card in `#alpha-download` presents Dual-OS portable `v0.3.0` release highlights (`.zip` on Windows, `.tar.gz` on Linux for Seal for Delivery), links to `launcher/` via `Launcher Guide & Details`, and includes both `Windows v0.3.0 (.zip)` and `Ubuntu LTS v0.3.0 (.tar.gz)` download buttons.
 - [ ] **Newsletter Subscription Callout:** The Weekly Open-Source Game Dev Newsletter section renders cleanly and includes a working external link to `https://opengamestack.substack.com/` opening in a new tab with `rel="noopener noreferrer"`.
 - [ ] **Footer:** Site footer renders clean links to `Mission`, `Tools`, `Launcher`, `Examples`, `Substack`, `GitHub`, `LinkedIn`, and `Email`, displaying the copyright tagline: `© 2026 OpenGameStack.org. Open-source tools and reproducible workflows for game creators.`.
 
@@ -44,8 +44,8 @@ Open `http://127.0.0.1:8000` in your browser. When finished, stop the server (`C
 - [ ] **Skip Link:** Pressing `Tab` on initial page load reveals the `Skip to content` link and moves focus to `#main` when activated.
 - [ ] **Primary Navigation:** Nav bar links resolve properly to `Home` (`../`), `Tools` (`../tools/`), `Launcher` (`./`), `Mission` (`../mission/`), and `Examples` (`../examples/`).
 - [ ] **Hero Actions & Release Links:**
-  - Primary `Windows v0.2.0 (.zip)` button points to `https://github.com/OpenGameStack-Launcher/ogs-launcher/releases/download/v0.2.0/OGS-Launcher-win64-0.2.0.zip`.
-  - `Ubuntu LTS (.tar.gz)` button points to `https://github.com/OpenGameStack-Launcher/ogs-launcher/releases`.
+  - Primary `Windows v0.3.0 (.zip)` button points to `https://github.com/OpenGameStack-Launcher/ogs-launcher/releases/download/v0.3.0/OGS-Launcher-win64-0.3.0.zip`.
+  - `Ubuntu LTS v0.3.0 (.tar.gz)` button points to `https://github.com/OpenGameStack-Launcher/ogs-launcher/releases/download/v0.3.0/OGS-Launcher-linux-x86_64-0.3.0.tar.gz`.
   - `View on GitHub` opens `https://github.com/OpenGameStack-Launcher/ogs-launcher` in a new tab with `rel="noopener noreferrer"`.
   - `Browse Frozen Tools` and `The Mission` navigate to `../tools/` and `../mission/` using clean directory URLs.
   - Target note reads: `Current targets: Windows 10/11 (win64 portable .zip) and Ubuntu LTS (linux-x86_64 portable .tar.gz), built with Godot 4.7.2.`.
@@ -54,7 +54,7 @@ Open `http://127.0.0.1:8000` in your browser. When finished, stop the server (`C
 - [ ] **Core Capabilities Grid:** The four capability cards (`Project Importing`, `Isolated Tool Caching`, `Offline Execution`, `Seal for Delivery`) render in a responsive grid, with `Seal for Delivery` noting `.zip` on Windows and `.tar.gz` on Linux.
 - [ ] **Manifest Configuration Blocks:** The configuration cards display preformatted code blocks for `ogs_stack.json` and `ogs_config.json` with syntax styling and horizontal scrolling on narrow screens.
 - [ ] **Seal for Delivery Section:** The workflow card explains manifest auditing, binary locking, and Dual-OS distribution archive generation (`.zip` on Windows, `.tar.gz` on Linux).
-- [ ] **Release Panel:** The bottom download panel in `#download` provides both the `Windows v0.2.0 (.zip)` and `Ubuntu LTS (.tar.gz)` download buttons alongside `View Source on GitHub`.
+- [ ] **Release Panel:** The bottom download panel in `#download` provides both the `Windows v0.3.0 (.zip)` and `Ubuntu LTS v0.3.0 (.tar.gz)` download buttons alongside `View Source on GitHub`.
 - [ ] **Footer:** Footer links navigate to `Mission`, `Tools`, `Launcher`, `Examples`, `Substack`, `GitHub`, `LinkedIn`, and `Email`, displaying the copyright tagline: `© 2026 OpenGameStack.org. Open-source tools and reproducible workflows for game creators.`.
 
 ### 3. Mission Page (`mission/index.html` -> `/mission/`)

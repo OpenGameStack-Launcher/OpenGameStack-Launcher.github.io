@@ -18,7 +18,7 @@ All code changes must strictly preserve these four architectural pillars:
 
 This website sits alongside two sibling repositories in the workspace and must stay synchronized with them (resolved relative to `<repo_root>` as `../ogs-launcher` and `../ogs-frozen-stacks`, or `../../../ogs-launcher` and `../../../ogs-frozen-stacks` when running inside `.worktrees/issue-<number>`):
 - **OGS Launcher (`../ogs-launcher`):**
-  - Landing page (`index.html`) and dedicated launcher page (`launcher/index.html`) download links and release notes must reference the current published release tag and asset names from `OpenGameStack-Launcher/ogs-launcher` (for example, `v0.2.0` and the current Godot engine target `Godot 4.7.2`).
+  - Landing page (`index.html`) and dedicated launcher page (`launcher/index.html`) download links and release notes must reference the current published release tag and asset names from `OpenGameStack-Launcher/ogs-launcher` (for example, `v0.3.0` and the current Godot engine target `Godot 4.7.2`).
   - References to OGS project manifest files in documentation or landing copy must use the canonical filenames (`ogs_stack.json` and `ogs_config.json`).
 - **OGS Frozen Stacks (`../ogs-frozen-stacks`):**
   - The tool catalog page (`tools/index.html`) dynamically fetches `https://raw.githubusercontent.com/OpenGameStack-Launcher/ogs-frozen-stacks/main/repository.json`.
